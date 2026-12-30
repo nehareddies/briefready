@@ -61,3 +61,21 @@ main { padding-bottom: 60px; }
   .tabs { position: static; flex-direction: row; flex-wrap: wrap; margin-bottom: 16px; }
   .tabs button { gap: 8px; }
 }
+
+/* Smooth hover effects */
+button, .coverage li, .steps li, .item, .check, section, input, select, textarea {
+  transition: transform .2s ease, box-shadow .2s ease, background-color .2s ease, border-color .2s ease, color .2s ease;
+}
+button:hover:not(:disabled) { transform: translateY(-2px); box-shadow: 0 8px 18px #141a3c26; }
+button.primary:hover:not(:disabled) { box-shadow: 0 6px 0 #b88a00, 0 12px 22px #141a3c33; }
+button.primary:active:not(:disabled) { transform: translateY(3px); box-shadow: 0 1px 0 #b88a00; }
+.tabs button:hover:not(:disabled) { transform: translateX(4px); box-shadow: none; }
+.tabs button[aria-pressed="false"]:hover { background: #eeebff; }
+.coverage li:hover { transform: translateY(-4px); box-shadow: 0 12px 22px #141a3c1f; }
+.steps li:hover { background: #ffffff26; transform: translateY(-2px); }
+.check:hover { background: #f3f6ff; }
+input:hover, select:hover, textarea:hover { border-color: #8b7ae0; }
+@media (prefers-reduced-motion: reduce) {
+  * { transition: none !important; }
+  button:hover, .tabs button:hover, .coverage li:hover, .steps li:hover { transform: none !important; }
+}
