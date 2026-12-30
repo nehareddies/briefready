@@ -105,6 +105,9 @@ export default function App() {
       <div className="wrap">
         <h1>BriefReady</h1>
         <p>Turn a vague client message into a brief you can both agree on.</p>
+        <ol className="steps">
+          <li>Paste the request</li><li>Review the brief</li><li>Copy and send</li>
+        </ol>
       </div>
     </header>
     <main className="wrap">
@@ -130,6 +133,7 @@ export default function App() {
       {d.items.length > 0 && (
         <>
           {d.notice && <p className="notice">{d.notice}</p>}
+          <div className="results">
           <nav className="tabs" aria-label="Brief sections">
             {[['overview', 'All', ''],
               ...GROUPS.map(([label, title]) => [label, title.slice(2), String(d.items.filter((i) => i.label === label).length)]),
@@ -142,6 +146,7 @@ export default function App() {
             ))}
             <button className="primary" onClick={copy}>Copy brief</button>
           </nav>
+          <div className="panel">
           <p role="status">{message}</p>
 
           {tab === 'overview' && (
@@ -217,6 +222,8 @@ export default function App() {
                 onChange={(e) => set({ questions: e.target.value })} />
             </section>
           )}
+          </div>
+          </div>
         </>
       )}
     </main>
