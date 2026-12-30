@@ -1,122 +1,195 @@
-import { useState } from 'react'
-import heroImg from './assets/hero.png'
-import reactLogo from './assets/react.svg'
-import viteLogo from './assets/vite.svg'
-import './App.css'
+import { useEffect, useState } from 'react';
+import type * as React from 'react';
+import { buildBrief } from './lib/brief.js';
+import { findQuote } from './lib/quotes.js';
+import type { AnalyzeResponse, Item, Label } from './types.js';
+import './App.css';
 
-function App() {
-  const [count, setCount] = useState(0)
+const SAMPLE = 'Need a modern site with a contact form ASAP';
+const KEY = 'briefready-draft';
+const GROUPS: [Label, string][] = [['confirmed', '✓ Confirmed'], ['unclear', '? Unclear'], ['missing', '! Missing']];
+type Draft = { request: string; source: string; items: Item[]; questions: string; done: string[]; notice?: string };
+const TOPICS = [['purpose', 'Purpose'], ['pages', 'Pages'], ['features', 'Features'], ['content', 'Content'],
+  ['deadline', 'Deadline'], ['budget', 'Budget'], ['design', 'Design'], ['hosting', 'Hosting'],
+  ['doneWhen', 'Done when'], ['upkeep', 'Upkeep']];
+const EXAMPLES: [string, string][] = [
+  ['Vague website', SAMPLE],
+  ['Bakery', 'Website for my bakery.'],
+  ['College club', 'Something simple and clean where people can see photos of past events and maybe sign up. Keep it cheap.'],
+];
+const EMPTY: Draft = { request: '', source: '', items: [], questions: '', done: [] };
+
+function load(): Draft {
+  try { return { ...EMPTY, ...JSON.parse(localStorage.getItem(KEY) ?? '{}') }; } catch { return EMPTY; }
+}
+
+export default function App() {
+  const [d, setD] = useState<Draft>(load);
+  const [active, setActive] = useState<string | null>(null);
+  const [busy, setBusy] = useState(false);
+  const [message, setMessage] = useState('');
+  const set = (patch: Partial<Draft>) => setD((old) => ({ ...old, ...patch }));
+
+  useEffect(() => {
+    try { localStorage.setItem(KEY, JSON.stringify(d)); } catch { /* storage is optional */ }
+  }, [d]);
+
+  async function analyse() {
+    const request = d.request.trim();
+    if (!request) return setMessage('Paste a project request first.');
+    setBusy(true); setMessage(''); setActive(null);
+    let out: AnalyzeResponse;
+    try {
+      const res = await fetch('/api/analyze', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ request }),
+      });
+      const data = await res.json();
+      if (res.status === 400 || res.status === 429) { setMessage(data.error); setBusy(false); return; }
+      if (!res.ok) throw new Error();
+      out = data;
+    } catch {
+      out = buildBrief(request, [], 'Server unreachable, rules-only result');
+    }
+    set({ source: request, items: out.items, questions: out.questions.join('\n'), done: [], notice: out.notice });
+    setBusy(false);
+  }
+
+  const change = (id: string, patch: Partial<Item>) =>
+    set({ items: d.items.map((i) => (i.id === id ? { ...i, ...patch, edited: true } : i)) });
+  const add = (label: Label) =>
+    set({ items: [...d.items, { id: `user-${Date.now()}`, category: 'features', label, text: '',
+      quote: null, position: null, edited: true }] });
+
+  const checklist = d.items.filter((i) => i.label === 'confirmed' && i.text &&
+    ['pages', 'features', 'content'].includes(i.category));
+
+  const marks = d.items
+    .flatMap((i) => { const p = i.quote ? findQuote(d.source, i.quote) : null; return p ? [{ ...p, i }] : []; })
+    .sort((x, y) => x.start - y.start);
+  const marked: React.ReactNode[] = [];
+  let at = 0;
+  for (const { start, end, i } of marks) {
+    if (start < at) continue;
+    marked.push(d.source.slice(at, start),
+      <mark key={i.id} className={`${i.label}${active === i.id ? ' active' : ''}`}>{d.source.slice(start, end)}</mark>);
+    at = end;
+  }
+  marked.push(d.source.slice(at));
+
+  async function copy() {
+    const list = (label: Label) => d.items.filter((i) => i.label === label && i.text)
+      .map((i) => `- ${i.text}${i.edited ? ' (edited)' : ''}`).join('\n') || '- none';
+    const text = [
+      'PROJECT BRIEF', '', 'Original request:', d.source,
+      ...GROUPS.flatMap(([label, title]) => ['', title.slice(2), list(label)]),
+      '', 'Deliverables checklist',
+      ...checklist.map((i) => `[${d.done.includes(i.id) ? 'x' : ' '}] ${i.text}`),
+      '', 'Questions for the client', d.questions,
+    ].join('\n');
+    try { await navigator.clipboard.writeText(text); setMessage('Brief copied.'); }
+    catch { setMessage('Could not copy. Please allow clipboard access.'); }
+  }
 
   return (
     <>
-      <section id="center">
-        <div className="hero">
-          <img src={heroImg} className="base" width="170" height="179" alt="" />
-          <img src={reactLogo} className="framework" alt="React logo" />
-          <img src={viteLogo} className="vite" alt="Vite logo" />
+    <header>
+      <div className="wrap">
+        <h1>BriefReady</h1>
+        <p>Turn a vague client message into a brief you can both agree on.</p>
+      </div>
+    </header>
+    <main className="wrap">
+      <section className="composer">
+        <label htmlFor="request">What did the client send you?</label>
+        <textarea id="request" rows={5} maxLength={5000} value={d.request}
+          onChange={(e) => set({ request: e.target.value })} placeholder="Paste their message here" />
+        <div className="row">
+          <span className="small">Try an example:</span>
+          {EXAMPLES.map(([name, text]) => (
+            <button key={name} className="chip" onClick={() => set({ request: text })}>{name}</button>
+          ))}
+          <span className="small count">{d.request.length}/5000</span>
         </div>
-        <div>
-          <h1>Get started</h1>
-          <p>
-            Edit <code>src/App.tsx</code> and save to test <code>HMR</code>
-          </p>
+        <div className="row actions">
+          <button className="primary" onClick={analyse} disabled={busy}>{busy ? 'Reading the request…' : 'Build brief'}</button>
+          <button className="plain" onClick={() => { setD(EMPTY); setMessage(''); }}>Clear</button>
+          <span className="small">Sent to an AI provider, so remove personal details.</span>
         </div>
-        <button
-          type="button"
-          className="counter"
-          onClick={() => setCount((count) => count + 1)}
-        >
-          Count is {count}
-        </button>
+        <p role="status">{message}</p>
       </section>
 
-      <div className="ticks"></div>
+      {d.items.length > 0 && (
+        <>
+          {d.notice && <p className="notice">{d.notice}</p>}
+          <section>
+            <h2>What the request covers</h2>
+            <ul className="coverage">
+              {TOPICS.map(([key, name]) => {
+                const found = d.items.filter((i) => i.category === key);
+                const state = found.some((i) => i.label === 'unclear') ? 'unclear'
+                  : found.some((i) => i.label === 'confirmed') ? 'confirmed' : 'missing';
+                return <li key={key} className={state}>{name}<small>{state}</small></li>;
+              })}
+            </ul>
+          </section>
+          <div className="columns">
+            <section className="source">
+              <h2>Their words</h2>
+              <p className="quote">{marked}</p>
+              <p className="small">Highlights show where each item came from.</p>
+            </section>
 
-      <section id="next-steps">
-        <div id="docs">
-          <svg className="icon" role="presentation" aria-hidden="true">
-            <use href="/icons.svg#documentation-icon"></use>
-          </svg>
-          <h2>Documentation</h2>
-          <p>Your questions, answered</p>
-          <ul>
-            <li>
-              <a href="https://vite.dev/" target="_blank">
-                <img className="logo" src={viteLogo} alt="" />
-                Explore Vite
-              </a>
-            </li>
-            <li>
-              <a href="https://react.dev/" target="_blank">
-                <img className="button-icon" src={reactLogo} alt="" />
-                Learn more
-              </a>
-            </li>
-          </ul>
-        </div>
-        <div id="social">
-          <svg className="icon" role="presentation" aria-hidden="true">
-            <use href="/icons.svg#social-icon"></use>
-          </svg>
-          <h2>Connect with us</h2>
-          <p>Join the Vite community</p>
-          <ul>
-            <li>
-              <a href="https://github.com/vitejs/vite" target="_blank">
-                <svg
-                  className="button-icon"
-                  role="presentation"
-                  aria-hidden="true"
-                >
-                  <use href="/icons.svg#github-icon"></use>
-                </svg>
-                GitHub
-              </a>
-            </li>
-            <li>
-              <a href="https://chat.vite.dev/" target="_blank">
-                <svg
-                  className="button-icon"
-                  role="presentation"
-                  aria-hidden="true"
-                >
-                  <use href="/icons.svg#discord-icon"></use>
-                </svg>
-                Discord
-              </a>
-            </li>
-            <li>
-              <a href="https://x.com/vite_js" target="_blank">
-                <svg
-                  className="button-icon"
-                  role="presentation"
-                  aria-hidden="true"
-                >
-                  <use href="/icons.svg#x-icon"></use>
-                </svg>
-                X.com
-              </a>
-            </li>
-            <li>
-              <a href="https://bsky.app/profile/vite.dev" target="_blank">
-                <svg
-                  className="button-icon"
-                  role="presentation"
-                  aria-hidden="true"
-                >
-                  <use href="/icons.svg#bluesky-icon"></use>
-                </svg>
-                Bluesky
-              </a>
-            </li>
-          </ul>
-        </div>
-      </section>
+            <div>
+              {GROUPS.map(([label, title]) => (
+                <section key={label} className={label}>
+                  <h2>{title.slice(2)} <span>{d.items.filter((i) => i.label === label).length}</span></h2>
+                  {d.items.filter((i) => i.label === label).map((i) => (
+                    <div className="item" key={i.id}>
+                      <input aria-label="Item text" value={i.text}
+                        onChange={(e) => change(i.id, { text: e.target.value })} />
+                      <select aria-label="Status" value={i.label}
+                        onChange={(e) => change(i.id, { label: e.target.value as Label })}>
+                        <option value="confirmed">Confirmed</option>
+                        <option value="unclear">Unclear</option>
+                        <option value="missing">Missing</option>
+                      </select>
+                      {i.quote && <button className="plain" onClick={() => setActive(i.id)}>Show source</button>}
+                      <button className="plain" aria-label={`Delete ${i.text}`}
+                        onClick={() => set({ items: d.items.filter((x) => x.id !== i.id) })}>✕</button>
+                      <span className="small">{i.category}{i.edited ? ' · edited' : ''}</span>
+                    </div>
+                  ))}
+                  <button className="plain" onClick={() => add(label)}>+ Add item</button>
+                </section>
+              ))}
+            </div>
+          </div>
 
-      <div className="ticks"></div>
-      <section id="spacer"></section>
+          <section>
+            <h2>Deliverables checklist</h2>
+            {checklist.length === 0 && <p>No confirmed deliverables yet.</p>}
+            {checklist.map((i) => (
+              <label className="check" key={i.id}>
+                <input type="checkbox" checked={d.done.includes(i.id)}
+                  onChange={(e) => set({ done: e.target.checked
+                    ? [...d.done, i.id] : d.done.filter((x) => x !== i.id) })} />
+                {i.text}
+              </label>
+            ))}
+          </section>
+
+          <section>
+            <h2>Questions for the client</h2>
+            <textarea aria-label="Questions, one per line" rows={6} value={d.questions}
+              onChange={(e) => set({ questions: e.target.value })} />
+          </section>
+          <button className="primary" onClick={copy}>Copy brief</button>
+          <p role="status">{message}</p>
+        </>
+      )}
+    </main>
     </>
-  )
+  );
 }
-
-export default App
