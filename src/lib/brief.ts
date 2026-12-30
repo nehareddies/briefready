@@ -1,4 +1,4 @@
-import type { AnalyzeResponse, Category, Item } from '../types';
+import type { AnalyzeResponse, Category, Item } from '../types.js';
 import { applyRules } from './rules.js';
 
 // Ordered by effect on scope: earlier topics are asked about first.

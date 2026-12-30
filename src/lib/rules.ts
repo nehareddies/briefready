@@ -1,4 +1,4 @@
-import type { Category, Item } from '../types';
+import type { Category, Item } from '../types.js';
 import { findQuote } from './quotes.js';
 
 export const VAGUE: Record<string, Category> = {
