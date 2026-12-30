@@ -15,7 +15,7 @@
   <a href="#-screenshots"><strong>Screenshots</strong></a> ·
   <a href="#-features"><strong>Features</strong></a> ·
   <a href="#-architecture"><strong>Architecture</strong></a> ·
-  <a href="#-local-setup"><strong>Local Setup</strong></a> ·
+  <a href="#-local-setup"><strong>Local Setup</strong></a> 
 </p>
 
 </div>
