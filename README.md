@@ -1,6 +1,6 @@
 <div align="center">
 
-<img src="./docs/banner.svg" alt="BriefReady turns a vague client message into Confirmed, Unclear and Missing items" width="100%" />
+<img src="./readme/banner.svg" alt="BriefReady turns a vague client message into Confirmed, Unclear and Missing items" width="100%" />
 
 # BriefReady
 
@@ -38,16 +38,16 @@
 ## 📸 Screenshots
 
 ### 01 · Paste a request
-<img src="./docs/screenshots/paste.png" alt="Request input with example buttons" width="100%" />
+<img src="./readme/screenshots/paste.png" alt="Request input with example buttons" width="100%" />
 
 ### 02 · Review the brief
-<img src="./docs/screenshots/review.png" alt="Coverage map, highlighted source words and confirmed items" width="100%" />
+<img src="./readme/screenshots/review.png" alt="Coverage map, highlighted source words and confirmed items" width="100%" />
 
 ### 03 · Focus on one section
-<img src="./docs/screenshots/unclear.png" alt="Unclear items beside the original request" width="100%" />
+<img src="./readme/screenshots/unclear.png" alt="Unclear items beside the original request" width="100%" />
 
 ### 04 · Ask the client
-<img src="./docs/screenshots/questions.png" alt="Prioritised client questions" width="100%" />
+<img src="./readme/screenshots/questions.png" alt="Prioritised client questions" width="100%" />
 
 ---
 
