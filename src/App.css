@@ -48,3 +48,10 @@ input[type="checkbox"] { width: 20px; height: 20px; accent-color: var(--ok); }
 main > button { margin-bottom: 8px; }
 main { padding-bottom: 60px; }
 @media (max-width: 760px) { .columns { grid-template-columns: 1fr; } .source { position: static; } }
+
+.tabs { display: flex; flex-wrap: wrap; gap: 6px; position: sticky; top: 0; z-index: 2; background: #f3f0fb; padding: 10px 0; }
+.tabs button[aria-pressed="true"] { background: var(--ink); border-color: var(--ink); color: white; }
+.tabs button span { margin-left: 8px; background: #f0edfb; color: var(--ink); border-radius: 99px; padding: 0 8px; }
+.tabs .primary { margin-left: auto; }
+.source { top: 76px; }
+@media (max-width: 760px) { .tabs { position: static; } .tabs .primary { margin-left: 0; } }

@@ -44,7 +44,7 @@ async function askGemini(request: string, model: string, key: string): Promise<I
         contents: [{ role: 'user', parts: [{ text: request }] }],
         generationConfig: { responseMimeType: 'application/json' },
       }),
-      signal: AbortSignal.timeout(20_000),
+      signal: AbortSignal.timeout(12_000),
     },
   );
   if (!res.ok) throw new Error(`${model} returned ${res.status}`);
