@@ -1,5 +1,5 @@
 import type { AnalyzeResponse, Category, Item } from '../types.js';
-import { applyRules } from './rules.js';
+import { applyRules, maskInstructions } from './rules.js';
 
 // Ordered by effect on scope: earlier topics are asked about first.
 const TOPICS: Record<Category, [name: string, question: string]> = {
@@ -38,5 +38,8 @@ export function buildBrief(request: string, aiItems: Item[], notice?: string): A
       ? `What exactly do you mean by "${i.quote}"?`
       : TOPICS[i.category][1]));
 
-  return { items, checklist, questions, notice };
+  const ignored = maskInstructions(request) !== request
+    ? 'A sentence that tried to instruct the tool was ignored. Check the original request.' : undefined;
+
+  return { items, checklist, questions, notice: [notice, ignored].filter(Boolean).join('. ') || undefined };
 }
