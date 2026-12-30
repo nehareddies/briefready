@@ -131,7 +131,7 @@ export default function App() {
         <>
           {d.notice && <p className="notice">{d.notice}</p>}
           <nav className="tabs" aria-label="Brief sections">
-            {[['overview', 'Overview', ''],
+            {[['overview', 'All', ''],
               ...GROUPS.map(([label, title]) => [label, title.slice(2), String(d.items.filter((i) => i.label === label).length)]),
               ['checklist', 'Checklist', String(checklist.length)],
               ['questions', 'Questions', ''],
@@ -157,16 +157,16 @@ export default function App() {
                   })}
                 </ul>
               </section>
-              <section>
+              <section id="words">
                 <h2>Their words</h2>
                 <p className="quote">{marked}</p>
               </section>
             </>
           )}
 
-          {GROUPS.filter(([label]) => label === tab).map(([label, title]) => (
-            <div key={label} className={label === 'missing' ? '' : 'columns'}>
-              {label !== 'missing' && (
+          {GROUPS.filter(([label]) => tab === 'overview' || label === tab).map(([label, title]) => (
+            <div key={label} className={label === 'missing' || tab === 'overview' ? '' : 'columns'}>
+              {label !== 'missing' && tab !== 'overview' && (
                 <section className="source">
                   <h2>Their words</h2>
                   <p className="quote">{marked}</p>
@@ -184,7 +184,7 @@ export default function App() {
                       <option value="unclear">Unclear</option>
                       <option value="missing">Missing</option>
                     </select>
-                    {i.quote && <button onClick={() => setActive(i.id)}>Show source</button>}
+                    {i.quote && <button onClick={() => { setActive(i.id); if (tab === 'overview') document.getElementById('words')?.scrollIntoView({ block: 'center' }); }}>Show source</button>}
                     <button aria-label={`Delete ${i.text}`}
                       onClick={() => set({ items: d.items.filter((x) => x.id !== i.id) })}>✕</button>
                     <span className="small">{i.category}{i.edited ? ' · edited' : ''}</span>
@@ -195,7 +195,7 @@ export default function App() {
             </div>
           ))}
 
-          {tab === 'checklist' && (
+          {(tab === 'overview' || tab === 'checklist') && (
             <section>
               <h2>Deliverables checklist</h2>
               {checklist.length === 0 && <p>No confirmed deliverables yet.</p>}
@@ -210,7 +210,7 @@ export default function App() {
             </section>
           )}
 
-          {tab === 'questions' && (
+          {(tab === 'overview' || tab === 'questions') && (
             <section>
               <h2>Questions for the client</h2>
               <textarea aria-label="Questions, one per line" rows={8} value={d.questions}
